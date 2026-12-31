@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#10264f">
+<title>MSK Raza Tools</title>
+<style>
+:root{--navy:#10264f;--blue:#2563eb;--bg:#f3f6fb;--ink:#172033;--muted:#64748b}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);font-family:Arial,sans-serif;color:var(--ink)}
+header{background:linear-gradient(135deg,#10264f,#1d4ed8);color:#fff;padding:22px 18px 26px;border-radius:0 0 22px 22px}
+header h1{margin:0;font-size:22px}header p{margin:7px 0 0;color:#dbeafe;font-size:13px}
+main{max-width:760px;margin:auto;padding:16px}
+.toolbar{display:flex;gap:9px;margin:14px 0;flex-wrap:wrap}
+input{width:100%;padding:13px;border:1px solid #cbd5e1;border-radius:11px;background:white;font-size:15px}
+button{border:0;border-radius:10px;padding:12px 15px;background:var(--blue);color:white;font-weight:700;font-size:14px}
+button.secondary{background:#e2e8f0;color:#1e293b}button.danger{background:#dc2626}
+#search{flex:1;min-width:180px}
+.card{background:#fff;border:1px solid #e2e8f0;border-radius:15px;padding:14px;margin:10px 0;display:flex;align-items:center;gap:12px;box-shadow:0 3px 12px #0f172a0a}
+.logo{width:44px;height:44px;border-radius:12px;background:#dbeafe;display:grid;place-items:center;overflow:hidden;flex-shrink:0;color:#1d4ed8;font-weight:800}
+.logo img{width:100%;height:100%;object-fit:cover}.details{min-width:0;flex:1}.details b{display:block;font-size:15px}.details small{display:block;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-top:5px}
+.actions{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}.actions button{padding:9px 10px}
+.panel{background:white;border:1px solid #e2e8f0;border-radius:16px;padding:16px;margin:14px 0}
+.panel h2{font-size:17px;margin:0 0 12px}.field{margin:10px 0}.field label{display:block;font-size:12px;font-weight:700;color:#475569;margin:0 0 6px}
+.hidden{display:none!important}.muted{color:var(--muted);font-size:13px}.topline{display:flex;align-items:center;justify-content:space-between;gap:10px}
+#viewer{position:fixed;inset:0;background:#fff;z-index:5;display:flex;flex-direction:column}
+#viewer nav{background:var(--navy);color:#fff;padding:10px;display:flex;align-items:center;gap:8px}
+#viewer nav strong{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#viewer iframe{border:0;width:100%;flex:1}
+#notice{padding:10px;border-radius:10px;background:#eff6ff;color:#1e40af;font-size:13px;margin:10px 0}
+footer{text-align:center;color:#94a3b8;font-size:11px;padding:22px}
+</style>
+</head>
+<body>
+<header><h1>MSK Raza Tools</h1><p>Your useful websites, all in one place</p></header>
+<main>
+  <div id="notice" class="hidden"></div>
+  <div class="topline"><h2 style="font-size:18px">Websites</h2><button id="loginOpen" class="secondary">Admin Login</button></div>
+  <div class="toolbar"><input id="search" placeholder="Search websites..."><button id="refresh">Refresh</button></div>
+  <section id="websiteList"><p class="muted">Loading websites...</p></section>
+
+  <section id="loginPanel" class="panel hidden">
+    <div class="topline"><h2>Admin Login</h2><button class="secondary" id="loginClose">Close</button></div>
+    <div class="field"><label>Admin Email</label><input id="email" type="email" autocomplete="username" placeholder="admin@example.com"></div>
+    <div class="field"><label>Password</label><input id="password" type="password" autocomplete="current-password" placeholder="Password"></div>
+    <button id="loginBtn">Login</button>
+    <p class="muted">Only the registered admin account can manage websites.</p>
+  </section>
+
+  <section id="adminPanel" class="panel hidden">
+    <div class="topline"><h2>Admin Dashboard</h2><button id="logoutBtn" class="secondary">Logout</button></div>
+    <p class="muted">Add a website or edit an existing entry.</p>
+    <input id="editId" type="hidden">
+    <div class="field"><label>Website Name</label><input id="siteName" placeholder="Example: My Website"></div>
+    <div class="field"><label>Website URL</label><input id="siteUrl" type="url" placeholder="https://example.com"></div>
+    <div class="field"><label>Logo URL (optional)</label><input id="siteLogo" type="url" placeholder="https://example.com/logo.png"></div>
+    <div class="toolbar"><button id="saveBtn">Add Website</button><button id="cancelEdit" class="secondary">Clear</button></div>
+  </section>
+</main>
+<footer>MSK Raza Tools</footer>
+
+<div id="viewer" class="hidden">
+  <nav><button id="backBtn" class="secondary">Back</button><strong id="viewerTitle">Website</strong><button id="closeViewer" class="secondary">Home</button></nav>
+  <iframe id="siteFrame" title="Website viewer" referrerpolicy="strict-origin-when-cross-origin"></iframe>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+/* STEP: Replace these two values with your Supabase Project URL and anon/public key. */
+const SUPABASE_URL = "PASTE_SUPABASE_PROJECT_URL";
+const SUPABASE_ANON_KEY = "PASTE_SUPABASE_ANON_KEY";
+
+const $ = id => document.getElementById(id);
+let db = null, isAdmin = false, websites = [], editing = false;
+
+function message(text){$('notice').textContent=text;$('notice').classList.remove('hidden');}
+function clearMessage(){$('notice').classList.add('hidden');}
+function validConfig(){return !SUPABASE_URL.startsWith("PASTE_") && !SUPABASE_ANON_KEY.startsWith("PASTE_");}
+function safeUrl(raw){
+  try { const u=new URL(raw); return (u.protocol==="https:"||u.protocol==="http:")?u.href:null; }
+  catch { return null; }
+}
+async function init(){
+  if(!validConfig()){message("Setup required: add your Supabase Project URL and anon/public key in this file, then publish again.");$('websiteList').innerHTML='<p class="muted">Database connection is not configured yet.</p>';return;}
+  if(!window.supabase){message("Could not load the Supabase library. Check your internet connection.");return;}
+  db=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);
+  await loadSites();
+  const {data:{session}}=await db.auth.getSession();
+  if(session) await checkAdmin();
+}
+async function loadSites(){
+  if(!db)return;
+  const {data,error}=await db.from('websites').select('id,name,url,logo_url,created_at').order('created_at',{ascending:false});
+  if(error){message("Could not load websites: "+error.message);return;}
+  websites=data||[];renderSites();
+}
+function renderSites(){
+  const q=$('search').value.trim().toLowerCase();
+  const items=websites.filter(x=>(x.name||'').toLowerCase().includes(q)||(x.url||'').toLowerCase().includes(q));
+  $('websiteList').innerHTML='';
+  if(!items.length){$('websiteList').innerHTML='<p class="muted">No websites added yet.</p>';return;}
+  items.forEach(site=>{
+    const card=document.createElement('article');card.className='card';
+    const logo=document.createElement('div');logo.className='logo';
+    if(site.logo_url){const img=document.createElement('img');img.src=site.logo_url;img.alt='';img.onerror=()=>{logo.textContent=(site.name||'W').slice(0,1).toUpperCase()};logo.appendChild(img)}
+    else logo.textContent=(site.name||'W').slice(0,1).toUpperCase();
+    const details=document.createElement('div');details.className='details';
+    const title=document.createElement('b');title.textContent=site.name;
+    const url=document.createElement('small');url.textContent=site.url;
+    details.append(title,url);
+    const actions=document.createElement('div');actions.className='actions';
+    const open=document.createElement('button');open.textContent='Open';open.onclick=()=>openSite(site);
+    actions.append(open);
+    if(isAdmin){
+      const edit=document.createElement('button');edit.textContent='Edit';edit.className='secondary';edit.onclick=()=>fillForm(site);
+      const del=document.createElement('button');del.textContent='Delete';del.className='danger';del.onclick=()=>deleteSite(site);
+      actions.append(edit,del);
+    }
+    card.append(logo,details,actions);$('websiteList').append(card);
+  });
+}
+function openSite(site){
+  const url=safeUrl(site.url);if(!url){message("This website URL is not valid. Ask the admin to correct it.");return;}
+  $('viewerTitle').textContent=site.name;$('siteFrame').src=url;$('viewer').classList.remove('hidden');
+  $('backBtn').onclick=()=>{try{$('siteFrame').contentWindow.history.back()}catch(e){}};
+}
+$('closeViewer').onclick=()=>{$('siteFrame').src='about:blank';$('viewer').classList.add('hidden')};
+$('loginOpen').onclick=()=>$('loginPanel').classList.remove('hidden');
+$('loginClose').onclick=()=>$('loginPanel').classList.add('hidden');
+$('loginBtn').onclick=async()=>{
+  clearMessage();if(!db)return;
+  const {error}=await db.auth.signInWithPassword({email:$('email').value.trim(),password:$('password').value});
+  if(error){message("Login failed: "+error.message);return;}
+  await checkAdmin();
+};
+async function checkAdmin(){
+  const {data:{user}}=await db.auth.getUser();
+  if(!user){isAdmin=false;return;}
+  const {data,error}=await db.from('admin_users').select('user_id').eq('user_id',user.id).maybeSingle();
+  if(error||!data){await db.auth.signOut();isAdmin=false;message("This account is not registered as an admin.");return;}
+  isAdmin=true;$('adminPanel').classList.remove('hidden');$('loginPanel').classList.add('hidden');$('loginOpen').classList.add('hidden');renderSites();
+}
+$('logoutBtn').onclick=async()=>{await db.auth.signOut();isAdmin=false;$('adminPanel').classList.add('hidden');$('loginOpen').classList.remove('hidden');resetForm();renderSites();message("Logged out.");};
+function fillForm(s){$('editId').value=s.id;$('siteName').value=s.name;$('siteUrl').value=s.url;$('siteLogo').value=s.logo_url||'';$('saveBtn').textContent='Save Changes';editing=true;$('adminPanel').scrollIntoView({behavior:'smooth'});}
+function resetForm(){$('editId').value='';$('siteName').value='';$('siteUrl').value='';$('siteLogo').value='';$('saveBtn').textContent='Add Website';editing=false;}
+$('cancelEdit').onclick=resetForm;
+$('saveBtn').onclick=async()=>{
+  if(!isAdmin||!db)return;
+  const name=$('siteName').value.trim(),url=safeUrl($('siteUrl').value.trim()),logo=$('siteLogo').value.trim();
+  if(!name||!url){message("Enter a website name and a valid http/https URL.");return;}
+  if(logo&&!safeUrl(logo)){message("Logo URL must start with http:// or https://.");return;}
+  const payload={name,url,logo_url:logo||null};
+  let result;
+  if(editing) result=await db.from('websites').update(payload).eq('id',Number($('editId').value));
+  else result=await db.from('websites').insert(payload);
+  if(result.error){message("Save failed: "+result.error.message);return;}
+  resetForm();await loadSites();message("Website saved successfully.");
+};
+async function deleteSite(s){
+  if(!isAdmin||!confirm('Delete "'+s.name+'" ?'))return;
+  const {error}=await db.from('websites').delete().eq('id',s.id);
+  if(error){message("Delete failed: "+error.message);return;}
+  await loadSites();message("Website deleted.");
+}
+$('search').oninput=renderSites;$('refresh').onclick=loadSites;
+init();
+</script>
+</body>
+</html>

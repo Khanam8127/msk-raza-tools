@@ -3,7 +3,7 @@
   "id": "/msk-raza-tools/",
   "name": "MSK Raza Tools",
   "short_name": "MSK Raza",
-  "description": "Smart Tools and Useful Websites",
+  "description": "MSK Raza Tools - Smart Tools, Useful Websites and Easy Access.",
   "start_url": "/msk-raza-tools/",
   "scope": "/msk-raza-tools/",
   "display": "standalone",
@@ -14,14 +14,12 @@
     {
       "src": "/msk-raza-tools/icons/icon-192.png",
       "sizes": "192x192",
-      "type": "image/png",
-      "purpose": "any"
+      "type": "image/png"
     },
     {
       "src": "/msk-raza-tools/icons/icon-512.png",
       "sizes": "512x512",
-      "type": "image/png",
-      "purpose": "any"
+      "type": "image/png"
     }
   ]
 }

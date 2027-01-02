@@ -53,7 +53,7 @@ footer{text-align:center;color:#94a3b8;font-size:11px;padding:22px}
     <input id="editId" type="hidden">
     <div class="field"><label>Website Name</label><input id="siteName" placeholder="Example: My Website"></div>
     <div class="field"><label>Website URL</label><input id="siteUrl" type="url" placeholder="https://example.com"></div>
-    <div class="field"><label>Logo URL (optional)</label><input id="siteLogo" type="url" placeholder="https://example.com/logo.png"></div>
+    <div class="field"><label>Upload Website Logo (PNG, JPG, WEBP — max 2 MB)</label><input id="siteLogoFile" type="file" accept="image/png,image/jpeg,image/webp"><p class="muted" id="logoHint">Choose an image from your phone. When editing, leave this empty to keep the current logo.</p><img id="logoPreview" class="hidden" alt="Logo preview" style="width:64px;height:64px;object-fit:cover;border-radius:12px;margin-top:8px"></div>
     <div class="toolbar"><button id="saveBtn">Add Website</button><button id="cancelEdit" class="secondary">Clear</button></div>
   </section>
 </main>
@@ -71,7 +71,7 @@ const SUPABASE_URL = "https://ivorfbwgernailhwkead.supabase.co";
 const SUPABASE_ANON_KEY = "sb_publishable_UkGJcddUxwOXlLyT16pAVQ_i8tdYPs2";
 
 const $ = id => document.getElementById(id);
-let db = null, isAdmin = false, websites = [], editing = false;
+let db = null, isAdmin = false, websites = [], editing = false, currentLogoUrl = null;
 
 function message(text){$('notice').textContent=text;$('notice').classList.remove('hidden');}
 function clearMessage(){$('notice').classList.add('hidden');}
@@ -141,20 +141,47 @@ async function checkAdmin(){
   isAdmin=true;$('adminPanel').classList.remove('hidden');$('loginPanel').classList.add('hidden');$('loginOpen').classList.add('hidden');renderSites();
 }
 $('logoutBtn').onclick=async()=>{await db.auth.signOut();isAdmin=false;$('adminPanel').classList.add('hidden');$('loginOpen').classList.remove('hidden');resetForm();renderSites();message("Logged out.");};
-function fillForm(s){$('editId').value=s.id;$('siteName').value=s.name;$('siteUrl').value=s.url;$('siteLogo').value=s.logo_url||'';$('saveBtn').textContent='Save Changes';editing=true;$('adminPanel').scrollIntoView({behavior:'smooth'});}
-function resetForm(){$('editId').value='';$('siteName').value='';$('siteUrl').value='';$('siteLogo').value='';$('saveBtn').textContent='Add Website';editing=false;}
+function fillForm(s){
+  $('editId').value=s.id;$('siteName').value=s.name;$('siteUrl').value=s.url;
+  currentLogoUrl=s.logo_url||null;$('siteLogoFile').value='';
+  if(currentLogoUrl){$('logoPreview').src=currentLogoUrl;$('logoPreview').classList.remove('hidden');$('logoHint').textContent='Current logo shown. Choose another image to replace it.';}
+  else {$('logoPreview').classList.add('hidden');$('logoHint').textContent='Choose an image from your phone. When editing, leave this empty to keep the current logo.';}
+  $('saveBtn').textContent='Save Changes';editing=true;$('adminPanel').scrollIntoView({behavior:'smooth'});
+}
+function resetForm(){
+  $('editId').value='';$('siteName').value='';$('siteUrl').value='';$('siteLogoFile').value='';
+  $('logoPreview').classList.add('hidden');$('logoPreview').removeAttribute('src');
+  $('logoHint').textContent='Choose an image from your phone. When editing, leave this empty to keep the current logo.';
+  $('saveBtn').textContent='Add Website';editing=false;currentLogoUrl=null;
+}
+$('siteLogoFile').onchange=()=>{
+  const file=$('siteLogoFile').files[0];if(!file){$('logoPreview').classList.add('hidden');return;}
+  if(!['image/png','image/jpeg','image/webp'].includes(file.type)||file.size>2*1024*1024){
+    $('siteLogoFile').value='';message('Choose a PNG, JPG or WEBP image up to 2 MB.');$('logoPreview').classList.add('hidden');return;
+  }
+  $('logoPreview').src=URL.createObjectURL(file);$('logoPreview').classList.remove('hidden');
+};
 $('cancelEdit').onclick=resetForm;
 $('saveBtn').onclick=async()=>{
   if(!isAdmin||!db)return;
-  const name=$('siteName').value.trim(),url=safeUrl($('siteUrl').value.trim()),logo=$('siteLogo').value.trim();
+  const name=$('siteName').value.trim(),url=safeUrl($('siteUrl').value.trim()),file=$('siteLogoFile').files[0];
   if(!name||!url){message("Enter a website name and a valid http/https URL.");return;}
-  if(logo&&!safeUrl(logo)){message("Logo URL must start with http:// or https://.");return;}
-  const payload={name,url,logo_url:logo||null};
-  let result;
-  if(editing) result=await db.from('websites').update(payload).eq('id',Number($('editId').value));
+  if(file&&(!['image/png','image/jpeg','image/webp'].includes(file.type)||file.size>2*1024*1024)){message('Choose a PNG, JPG or WEBP image up to 2 MB.');return;}
+  $('saveBtn').disabled=true;$('saveBtn').textContent='Saving...';
+  let logoUrl=currentLogoUrl;
+  if(file){
+    const ext=file.type==='image/png'?'png':file.type==='image/webp'?'webp':'jpg';
+    const path=Date.now()+'-'+Math.random().toString(36).slice(2)+'.'+ext;
+    const {error:uploadError}=await db.storage.from('website-logos').upload(path,file,{cacheControl:'3600',upsert:false,contentType:file.type});
+    if(uploadError){$('saveBtn').disabled=false;$('saveBtn').textContent=editing?'Save Changes':'Add Website';message('Logo upload failed: '+uploadError.message+' — check the Storage bucket and policies.');return;}
+    const {data:publicData}=db.storage.from('website-logos').getPublicUrl(path);logoUrl=publicData.publicUrl;
+  }
+  const payload={name,url,logo_url:logoUrl};
+  let result;if(editing)result=await db.from('websites').update(payload).eq('id',Number($('editId').value));
   else result=await db.from('websites').insert(payload);
-  if(result.error){message("Save failed: "+result.error.message);return;}
-  resetForm();await loadSites();message("Website saved successfully.");
+  $('saveBtn').disabled=false;
+  if(result.error){$('saveBtn').textContent=editing?'Save Changes':'Add Website';message('Save failed: '+result.error.message);return;}
+  resetForm();await loadSites();message('Website saved successfully.');
 };
 async function deleteSite(s){
   if(!isAdmin||!confirm('Delete "'+s.name+'" ?'))return;

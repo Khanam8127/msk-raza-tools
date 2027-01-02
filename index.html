@@ -86,6 +86,22 @@ $('logoFile').onchange=()=>{let f=$('logoFile').files[0];if(!f)return;if(!['imag
 $('save').onclick=async()=>{if(!admin)return;let name=$('name').value.trim(),url=valid($('url').value.trim()),category=$('category').value.trim()||'General',f=$('logoFile').files[0];if(!name||!url){msg('Enter website name and valid URL',true);return}$('save').disabled=true;let logo=oldLogo;if(f){let ext=f.type==='image/png'?'png':f.type==='image/webp'?'webp':'jpg',path=Date.now()+'-'+Math.random().toString(36).slice(2)+'.'+ext;let r=await db.storage.from('website-logos').upload(path,f,{contentType:f.type,cacheControl:'3600'});if(r.error){$('save').disabled=false;msg('Logo upload failed: '+r.error.message,true);return}logo=db.storage.from('website-logos').getPublicUrl(path).data.publicUrl}let p={name,url,category,logo_url:logo};let r=edit?await db.from('websites').update(p).eq('id',Number($('editId').value)):await db.from('websites').insert(p);$('save').disabled=false;if(r.error){msg('Save failed: '+r.error.message,true);return}reset();await load();msg('Website saved',true)};
 async function remove(s){if(!confirm('Delete '+s.name+'?'))return;let {error}=await db.from('websites').delete().eq('id',s.id);if(error){msg(error.message,true);return}await load();msg('Website deleted',true)}
 $('adminOpen').onclick=()=>{$('loginMsg').classList.add('hidden');$('login').classList.remove('hidden')};$('closeLogin').onclick=()=>$('login').classList.add('hidden');
+function openAdminDashboard(){
+ admin=true;
+ $('login').classList.add('hidden');
+ $('userView').classList.add('hidden');
+ $('adminView').classList.remove('hidden');
+}
+async function verifyAndRestoreAdmin(session){
+ const user=session?.user;
+ if(!user)return false;
+ const r=await db.from('admin_users').select('user_id').eq('user_id',user.id).maybeSingle();
+ if(r.error) throw new Error('Admin verification failed: '+r.error.message);
+ if(!r.data)return false;
+ openAdminDashboard();
+ await load();
+ return true;
+}
 async function doLogin(){
  const btn=$('loginBtn'),box=$('loginMsg');
  const showLoginError=t=>{box.textContent=t;box.classList.remove('hidden')};
@@ -97,16 +113,9 @@ async function doLogin(){
  try{
   const {data,error}=await db.auth.signInWithPassword({email,password});
   if(error) throw error;
-  const user=data?.user;
-  if(!user) throw new Error('Login user details nahi mile.');
-  const r=await db.from('admin_users').select('user_id').eq('user_id',user.id).maybeSingle();
-  if(r.error) throw new Error('Admin verification failed: '+r.error.message);
-  if(!r.data){await db.auth.signOut();throw new Error('This account is not registered as admin.');}
-  admin=true;
-  $('login').classList.add('hidden');
-  $('userView').classList.add('hidden');
-  $('adminView').classList.remove('hidden');
-  await load();
+  if(!data?.user) throw new Error('Login user details nahi mile.');
+  const restored=await verifyAndRestoreAdmin(data.session);
+  if(!restored){await db.auth.signOut();throw new Error('This account is not registered as admin.');}
  }catch(e){showLoginError('Login failed: '+(e?.message||'Unknown error'));}
  finally{btn.disabled=false;btn.textContent='Login';}
 }
@@ -115,5 +124,18 @@ $('togglePassword').onclick=()=>{const p=$('password'),b=$('togglePassword'),vis
 $('password').addEventListener('keydown',e=>{if(e.key==='Enter')doLogin()});
 $('email').addEventListener('keydown',e=>{if(e.key==='Enter')$('password').focus()});
 $('logout').onclick=async()=>{await db.auth.signOut();admin=false;$('adminView').classList.add('hidden');$('userView').classList.remove('hidden');reset()};$('userBack').onclick=()=>$('logout').click();$('addJump').onclick=()=>$('formPanel').scrollIntoView({behavior:'smooth'});$('manageJump').onclick=()=>$('managePanel').scrollIntoView({behavior:'smooth'});$('clear').onclick=reset;$('refresh').onclick=load;$('search').oninput=draw;$('searchBtn').onclick=draw;$('home').onclick=()=>{$('frame').src='about:blank';$('viewer').classList.add('hidden')};$('back').onclick=()=>{try{$('frame').contentWindow.history.back()}catch(e){}};
-async function init(){if(!window.supabase){msg('Supabase library unavailable');return}db=window.supabase.createClient(URL_DB,KEY);await load()}init();
+async function init(){
+ if(!window.supabase){msg('Supabase library unavailable');return}
+ db=window.supabase.createClient(URL_DB,KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,storageKey:'msk-raza-tools-auth'}});
+ await load();
+ try{
+  const {data,error}=await db.auth.getSession();
+  if(error)throw error;
+  if(data?.session){
+   const restored=await verifyAndRestoreAdmin(data.session);
+   if(!restored)await db.auth.signOut();
+  }
+ }catch(e){msg('Session restore failed: '+(e?.message||'Please login again.'));}
+}
+init();
 </script></body></html>

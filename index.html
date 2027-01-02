@@ -18,7 +18,7 @@
 <div style="display:flex;gap:8px;margin-top:12px"><button id="save">Add Website</button><button id="clear" class="alt">Clear</button></div></section>
 <section class="panel" id="managePanel"><h3>🌐 Website Management</h3><div class="tablewrap"><table><thead><tr><th>#</th><th>Website</th><th>Category</th><th>Status</th><th>Action</th></tr></thead><tbody id="rows"></tbody></table></div></section>
 </div></div></section><div id="notice" class="notice hidden"></div></main><footer>© MSK Raza Tools • Fast & Secure • Premium Design</footer>
-<div id="login" class="hidden" style="position:fixed;inset:0;background:#06163cbb;z-index:12;display:grid;place-items:center;padding:16px"><div class="panel" style="width:min(400px,100%)"><div class="head"><h3>♛ Admin Login</h3><button id="closeLogin" class="alt">Close</button></div><div class="field"><label>Email</label><input id="email" type="email"></div><div class="field" style="margin-top:10px"><label>Password</label><input id="password" type="password"></div><button id="loginBtn" style="width:100%;margin-top:13px">Login</button></div></div>
+<div id="login" class="hidden" style="position:fixed;inset:0;background:#06163cbb;z-index:12;display:grid;place-items:center;padding:16px"><div class="panel" style="width:min(400px,100%)"><div class="head"><h3>♛ Admin Login</h3><button id="closeLogin" class="alt">Close</button></div><div class="field"><label>Email</label><input id="email" type="email"></div><div class="field" style="margin-top:10px"><label>Password</label><input id="password" type="password"></div><div id="loginMsg" class="notice hidden" role="status" style="margin-top:10px"></div><button id="loginBtn" style="width:100%;margin-top:13px">Login</button></div></div>
 <div id="viewer" class="hidden"><nav><button id="back" class="alt">Back</button><strong id="viewerTitle">Website</strong><button id="home" class="alt">Home</button></nav><iframe id="frame" title="Website"></iframe></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script>
 const URL_DB="https://ivorfbwgernailhwkead.supabase.co",KEY="sb_publishable_UkGJcddUxwOXlLyT16pAVQ_i8tdYPs2", $=id=>document.getElementById(id);
@@ -36,8 +36,34 @@ function fill(s){edit=true;oldLogo=s.logo_url;$('editId').value=s.id;$('name').v
 $('logoFile').onchange=()=>{let f=$('logoFile').files[0];if(!f)return;if(!['image/png','image/jpeg','image/webp'].includes(f.type)||f.size>2097152){$('logoFile').value='';msg('Logo must be PNG/JPG/WEBP under 2 MB');return}$('preview').src=URL.createObjectURL(f);$('preview').classList.remove('hidden')};
 $('save').onclick=async()=>{if(!admin)return;let name=$('name').value.trim(),url=valid($('url').value.trim()),category=$('category').value.trim()||'General',f=$('logoFile').files[0];if(!name||!url){msg('Enter website name and valid URL',true);return}$('save').disabled=true;let logo=oldLogo;if(f){let ext=f.type==='image/png'?'png':f.type==='image/webp'?'webp':'jpg',path=Date.now()+'-'+Math.random().toString(36).slice(2)+'.'+ext;let r=await db.storage.from('website-logos').upload(path,f,{contentType:f.type,cacheControl:'3600'});if(r.error){$('save').disabled=false;msg('Logo upload failed: '+r.error.message,true);return}logo=db.storage.from('website-logos').getPublicUrl(path).data.publicUrl}let p={name,url,category,logo_url:logo};let r=edit?await db.from('websites').update(p).eq('id',Number($('editId').value)):await db.from('websites').insert(p);$('save').disabled=false;if(r.error){msg('Save failed: '+r.error.message,true);return}reset();await load();msg('Website saved',true)};
 async function remove(s){if(!confirm('Delete '+s.name+'?'))return;let {error}=await db.from('websites').delete().eq('id',s.id);if(error){msg(error.message,true);return}await load();msg('Website deleted',true)}
-$('adminOpen').onclick=()=>$('login').classList.remove('hidden');$('closeLogin').onclick=()=>$('login').classList.add('hidden');
-$('loginBtn').onclick=async()=>{let {error}=await db.auth.signInWithPassword({email:$('email').value.trim(),password:$('password').value});if(error){msg('Login failed: '+error.message);return}let {data:{user}}=await db.auth.getUser(),r=await db.from('admin_users').select('user_id').eq('user_id',user.id).maybeSingle();if(r.error||!r.data){await db.auth.signOut();msg('This account is not registered as admin');return}admin=true;$('login').classList.add('hidden');$('userView').classList.add('hidden');$('adminView').classList.remove('hidden');draw()};
+$('adminOpen').onclick=()=>{$('loginMsg').classList.add('hidden');$('login').classList.remove('hidden')};$('closeLogin').onclick=()=>$('login').classList.add('hidden');
+async function doLogin(){
+ const btn=$('loginBtn'),box=$('loginMsg');
+ const showLoginError=t=>{box.textContent=t;box.classList.remove('hidden')};
+ box.classList.add('hidden');
+ const email=$('email').value.trim(),password=$('password').value;
+ if(!email||!password){showLoginError('Email aur password dono bhariye.');return}
+ if(!db){showLoginError('Connection abhi tayyar nahi hai. Page refresh karke dobara koshish karein.');return}
+ btn.disabled=true;btn.textContent='Please wait...';
+ try{
+  const {data,error}=await db.auth.signInWithPassword({email,password});
+  if(error) throw error;
+  const user=data?.user;
+  if(!user) throw new Error('Login user details nahi mile.');
+  const r=await db.from('admin_users').select('user_id').eq('user_id',user.id).maybeSingle();
+  if(r.error) throw new Error('Admin verification failed: '+r.error.message);
+  if(!r.data){await db.auth.signOut();throw new Error('This account is not registered as admin.');}
+  admin=true;
+  $('login').classList.add('hidden');
+  $('userView').classList.add('hidden');
+  $('adminView').classList.remove('hidden');
+  await load();
+ }catch(e){showLoginError('Login failed: '+(e?.message||'Unknown error'));}
+ finally{btn.disabled=false;btn.textContent='Login';}
+}
+$('loginBtn').onclick=doLogin;
+$('password').addEventListener('keydown',e=>{if(e.key==='Enter')doLogin()});
+$('email').addEventListener('keydown',e=>{if(e.key==='Enter')$('password').focus()});
 $('logout').onclick=async()=>{await db.auth.signOut();admin=false;$('adminView').classList.add('hidden');$('userView').classList.remove('hidden');reset()};$('userBack').onclick=()=>$('logout').click();$('addJump').onclick=()=>$('formPanel').scrollIntoView({behavior:'smooth'});$('manageJump').onclick=()=>$('managePanel').scrollIntoView({behavior:'smooth'});$('clear').onclick=reset;$('refresh').onclick=load;$('search').oninput=draw;$('searchBtn').onclick=draw;$('home').onclick=()=>{$('frame').src='about:blank';$('viewer').classList.add('hidden')};$('back').onclick=()=>{try{$('frame').contentWindow.history.back()}catch(e){}};
 async function init(){if(!window.supabase){msg('Supabase library unavailable');return}db=window.supabase.createClient(URL_DB,KEY);await load()}init();
 </script></body></html>

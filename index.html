@@ -79,11 +79,30 @@ function draw(){let q=$('search').value.toLowerCase().trim(),shown=sites.filter(
 if(!shown.length)$('list').innerHTML='<div class="panel">No websites found yet.</div>';
 shown.forEach(s=>{let c=document.createElement('div');c.className='site';let l=document.createElement('div');l.className='logo';if(s.logo_url){let im=document.createElement('img');im.src=s.logo_url;im.onerror=()=>l.textContent=s.name[0]||'W';l.append(im)}else l.textContent=(s.name[0]||'W').toUpperCase();let info=document.createElement('div');info.className='info';let b=document.createElement('b');b.textContent=s.name;let sm=document.createElement('small');sm.textContent=s.category||s.url;info.append(b,sm);let actions=document.createElement('div');actions.className='open-actions';let op=document.createElement('button');op.textContent='Open ↗';op.onclick=()=>openSmart(s);actions.append(op);c.append(l,info,actions);$('list').append(c)});
 $('rows').innerHTML='';sites.forEach((s,i)=>{let tr=document.createElement('tr');[i+1,s.name,s.category||'General'].forEach(v=>{let td=document.createElement('td');td.textContent=v;tr.append(td)});let st=document.createElement('td');st.innerHTML='<span class="status">Active</span>';tr.append(st);let a=document.createElement('td'),e=document.createElement('button');e.textContent='✎';e.onclick=()=>fill(s);let d=document.createElement('button');d.textContent='⌫';d.className='del';d.style.marginLeft='5px';d.onclick=()=>remove(s);a.append(e,d);tr.append(a);$('rows').append(tr)})}
-function openSmart(s){let u=valid(s.url);if(!u){msg('Invalid website URL');return}let host=new URL(u).hostname.toLowerCase();
- // Google Notebook pages commonly disallow embedding; open these directly in the browser.
+function openInChrome(u){
+ // Android Chrome intent: explicitly launch Chrome for sites that cannot be embedded.
+ try{
+  const x=new URL(u);
+  const intent='intent://'+x.host+x.pathname+x.search+x.hash+'#Intent;scheme='+x.protocol.replace(':','')+';package=com.android.chrome;S.browser_fallback_url='+encodeURIComponent(u)+';end';
+  window.location.href=intent;
+ }catch(e){window.open(u,'_blank');}
+}
+function openSmart(s){
+ let u=valid(s.url);if(!u){msg('Invalid website URL');return}
+ let host=new URL(u).hostname.toLowerCase();
+ // Known Google Notebook hosts block in-app frames: send them directly to Chrome.
  let externalHosts=['notebook.google.com','notebooklm.google.com'];
- if(externalHosts.some(h=>host===h||host.endsWith('.'+h))){window.open(u,'_blank','noopener,noreferrer');return}
- currentSiteUrl=u;$('viewerTitle').textContent=s.name;$('frame').src=u;$('viewer').classList.remove('hidden');document.body.style.overflow='hidden'
+ if(externalHosts.some(h=>host===h||host.endsWith('.'+h))){openInChrome(u);return}
+ currentSiteUrl=u;$('viewerTitle').textContent=s.name;$('frame').src=u;$('viewer').classList.remove('hidden');document.body.style.overflow='hidden';
+ // If the embedded page reports a load failure, fall back to Chrome.
+ const frame=$('frame');let settled=false;
+ const fallbackTimer=setTimeout(()=>{
+  if(settled)return;
+  // A timeout alone cannot prove an iframe was blocked; avoid silently redirecting
+  // slow sites. The explicit fallback is triggered only by a browser iframe error.
+ },12000);
+ frame.onload=()=>{settled=true;clearTimeout(fallbackTimer)};
+ frame.onerror=()=>{settled=true;clearTimeout(fallbackTimer);$('viewer').classList.add('hidden');document.body.style.overflow='';openInChrome(u)};
 }
 function reset(){edit=false;oldLogo=null;$('editId').value='';$('name').value='';$('url').value='';$('category').value='';$('logoFile').value='';$('preview').classList.add('hidden');$('formTitle').textContent='＋ Add Website';$('save').textContent='Add Website'}
 function fill(s){edit=true;oldLogo=s.logo_url;$('editId').value=s.id;$('name').value=s.name;$('url').value=s.url;$('category').value=s.category||'';$('logoFile').value='';if(oldLogo){$('preview').src=oldLogo;$('preview').classList.remove('hidden')}else $('preview').classList.add('hidden');$('formTitle').textContent='✎ Edit Website';$('save').textContent='Save Changes';$('formPanel').scrollIntoView({behavior:'smooth'})}

@@ -1,43 +1,281 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#071b4b"><title>MSK Raza Tools</title>
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MSK Raza Tools</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
-:root{--n:#06163c;--b:#155eef;--bg:#eef3ff;--line:#dce5f6}*{box-sizing:border-box}body{margin:0;background:var(--bg);font-family:Arial,sans-serif;color:#172033}button,input{font:inherit}button{border:0;border-radius:10px;padding:10px 14px;background:var(--b);color:white;font-weight:700}button.alt{background:#e5edff;color:#153b86}button.del{background:#dc2626}header{display:flex;align-items:center;gap:12px;padding:13px 18px;color:white;background:linear-gradient(110deg,#06163c,#1645a5)}.mark{border:2px solid #facc15;color:#facc15;border-radius:14px;padding:10px;font-weight:900}.brand{flex:1}.brand h1{margin:0;font-size:21px;font-style:italic}.brand h1 span{color:#fde047}.brand small{color:#dbeafe}main{max-width:1100px;margin:auto;padding:15px}.hero{padding:25px 20px;border-radius:20px;color:white;background:radial-gradient(circle at 90%,#2676df,#133d91 35%,#06163c 78%);min-height:155px}.hero h2{font-size:clamp(25px,5vw,40px);margin:8px 0}.hero h2 span{color:#fde047}.hero p{margin:0;color:#dbeafe}.search{display:flex;gap:8px;background:white;padding:7px;border-radius:14px;margin:-20px 16px 20px;position:relative;box-shadow:0 7px 20px #10264f22}.search input{border:0;outline:0;flex:1;min-width:0;padding:10px}.head{display:flex;align-items:center;justify-content:space-between;margin:18px 2px 12px}.head h2{font-size:18px;margin:0}.muted{font-size:12px;color:#64748b}.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:11px}.site{display:flex;align-items:center;gap:10px;background:white;border:1px solid var(--line);border-radius:15px;padding:13px;min-width:0}.logo{width:46px;height:46px;border-radius:13px;background:#e5edff;display:grid;place-items:center;overflow:hidden;color:#1745a5;font-weight:900;flex-shrink:0}.logo img{width:100%;height:100%;object-fit:cover}.info{flex:1;min-width:0}.info b,.info small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.info small{font-size:11px;color:#64748b;margin-top:4px}.panel{background:white;border:1px solid var(--line);border-radius:16px;padding:15px;margin-top:14px}.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.stat{padding:15px;border-radius:14px;color:white;background:linear-gradient(135deg,#155eef,#1746bb)}.stat:nth-child(2){background:linear-gradient(135deg,#0eae70,#07865a)}.stat:nth-child(3){background:linear-gradient(135deg,#9333ea,#6d28d9)}.stat b{display:block;font-size:23px;margin-top:5px}.admin{display:grid;grid-template-columns:190px 1fr;gap:13px}.side{background:linear-gradient(#06163c,#0c2c70);border-radius:15px;padding:12px;height:max-content}.side button{display:block;width:100%;text-align:left;margin:4px 0;background:transparent}.side button:hover{background:#155eef}.fields{display:grid;grid-template-columns:1fr 1fr;gap:10px}.field label{display:block;font-size:12px;font-weight:bold;margin-bottom:5px;color:#475569}.field input{width:100%;padding:11px;border:1px solid #cbd5e1;border-radius:9px}.full{grid-column:1/-1}.preview{width:54px;height:54px;object-fit:cover;border-radius:12px;margin-top:7px}.tablewrap{overflow:auto}table{width:100%;border-collapse:collapse;min-width:480px}td,th{padding:10px;border-bottom:1px solid #e5eaf4;text-align:left;font-size:13px}th{background:#eef3ff}.status{background:#dcfce7;color:#15803d;border-radius:20px;padding:4px 8px;font-size:11px}.notice{padding:10px;border-radius:10px;background:#dff8f2;color:#08765d;margin:10px 0}.hidden{display:none!important}footer{text-align:center;color:#8491aa;padding:22px;font-size:11px}#viewer{position:fixed;inset:0;z-index:9;background:white;display:flex;flex-direction:column}#viewer nav{display:flex;gap:8px;align-items:center;background:#06163c;padding:9px;color:white}#viewer strong{flex:1}#viewer iframe{flex:1;border:0;width:100%}
-@media(max-width:760px){.grid{grid-template-columns:1fr 1fr}.admin{grid-template-columns:1fr}.side{display:flex;overflow:auto;gap:5px}.side button{white-space:nowrap;width:auto}.stats{gap:6px}.stat{padding:11px}.stat b{font-size:19px}}@media(max-width:480px){.grid,.fields{grid-template-columns:1fr}.full{grid-column:auto}.brand h1{font-size:18px}.hero{padding:20px 16px}.search{margin-left:7px;margin-right:7px}}
-</style></head><body>
-<header><div class="mark">MR</div><div class="brand"><h1>MSK RAZA <span>TOOLS</span></h1><small>Smart Tools • Useful Links • Easy Access</small></div><button id="adminOpen" class="alt">♛ Admin</button></header>
-<main>
-<section id="userView"><div class="hero"><small>WELCOME TO YOUR DIGITAL HUB</small><h2>Your One Stop <span>Digital Hub</span></h2><p>Work Smart • Save Time • Find Useful Websites</p></div>
-<div class="search"><span style="padding:9px;color:#155eef">⌕</span><input id="search" placeholder="Search websites..."><button id="searchBtn">Search</button></div>
-<div class="head"><div><h2>Useful Websites</h2><div id="count" class="muted">Loading...</div></div><button id="refresh" class="alt">↻ Refresh</button></div><div id="list" class="grid"></div>
+*{box-sizing:border-box}
+body{margin:0;background:#080f20;color:#fff;font-family:Arial,sans-serif}
+header{padding:20px;background:#101d38;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #263b60}
+.brand{font-size:20px;font-weight:bold;color:#65b5ff}
+button{border:0;border-radius:9px;padding:11px 16px;background:#1877f2;color:white;font-weight:bold;cursor:pointer}
+button:disabled{opacity:.5}
+.container{max-width:1100px;margin:auto;padding:20px}
+.hero{padding:30px 20px;background:linear-gradient(130deg,#102c58,#174b91);border-radius:18px;margin:20px 0}
+.hero h1{font-size:30px;margin:0 0 10px}
+input,textarea{width:100%;padding:13px;margin:7px 0 14px;border:1px solid #344969;border-radius:9px;background:#101d32;color:white}
+.search{margin:15px 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:15px}
+.card{background:#14233d;padding:17px;border:1px solid #263b60;border-radius:15px}
+.logo{width:55px;height:55px;object-fit:contain;background:white;border-radius:12px;padding:5px}
+.card h3{margin:12px 0 6px}
+.muted{color:#9eafc9;font-size:13px}
+.admin{background:#14233d;padding:18px;border-radius:15px;margin-top:20px}
+.hidden{display:none!important}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+#viewer{position:fixed;inset:0;background:#07101e;z-index:5;display:flex;flex-direction:column}
+#viewer iframe{width:100%;height:100%;border:0;background:white}
+.viewerbar{padding:12px;background:#14233d;display:flex;justify-content:space-between;align-items:center}
+#notice{color:#ffd166;margin:12px 0}
+footer{text-align:center;padding:25px;color:#8192ad}
+</style>
+</head>
+<body>
+
+<header>
+<div class="brand">✦ MSK RAZA TOOLS</div>
+<button onclick="openLogin()">Admin Login</button>
+</header>
+
+<main class="container" id="userView">
+<section class="hero">
+<h1>Your One Stop Digital Hub</h1>
+<p>Discover useful websites and digital tools in one place.</p>
 </section>
-<section id="adminView" class="hidden"><div class="head"><div><h2>Admin Dashboard</h2><div class="muted">Manage your website directory</div></div><button id="logout" class="alt">Logout</button></div><div id="adminMsg" class="notice hidden"></div>
-<div class="admin"><aside class="side"><button id="addJump">⊕ Add Website</button><button id="manageJump">☷ Manage Websites</button><button id="userBack">↗ User View</button></aside><div>
-<div class="stats"><div class="stat">🌐 Total Websites<b id="total">0</b></div><div class="stat">♛ Admin Access<b>Active</b></div><div class="stat">🔒 Access Mode<b>Secure</b></div></div>
-<section class="panel" id="formPanel"><h3 id="formTitle">＋ Add Website</h3><input id="editId" type="hidden"><div class="fields" style="margin-top:12px">
-<div class="field"><label>Website Name</label><input id="name" placeholder="Google"></div><div class="field"><label>Website URL</label><input id="url" placeholder="https://example.com"></div>
-<div class="field"><label>Category</label><input id="category" placeholder="Search Engine, Social Media..."></div><div class="field"><label>Upload Logo from Phone (PNG/JPG/WEBP, max 2 MB)</label><input id="logoFile" type="file" accept="image/png,image/jpeg,image/webp"><img id="preview" class="preview hidden"></div></div>
-<div style="display:flex;gap:8px;margin-top:12px"><button id="save">Add Website</button><button id="clear" class="alt">Clear</button></div></section>
-<section class="panel" id="managePanel"><h3>🌐 Website Management</h3><div class="tablewrap"><table><thead><tr><th>#</th><th>Website</th><th>Category</th><th>Status</th><th>Action</th></tr></thead><tbody id="rows"></tbody></table></div></section>
-</div></div></section><div id="notice" class="notice hidden"></div></main><footer>© MSK Raza Tools • Fast & Secure • Premium Design</footer>
-<div id="login" class="hidden" style="position:fixed;inset:0;background:#06163cbb;z-index:12;display:grid;place-items:center;padding:16px"><div class="panel" style="width:min(400px,100%)"><div class="head"><h3>♛ Admin Login</h3><button id="closeLogin" class="alt">Close</button></div><div class="field"><label>Email</label><input id="email" type="email"></div><div class="field" style="margin-top:10px"><label>Password</label><input id="password" type="password"></div><button id="loginBtn" style="width:100%;margin-top:13px">Login</button></div></div>
-<div id="viewer" class="hidden"><nav><button id="back" class="alt">Back</button><strong id="viewerTitle">Website</strong><button id="home" class="alt">Home</button></nav><iframe id="frame" title="Website"></iframe></div>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script>
-const URL_DB="https://ivorfbwgernailhwkead.supabase.co",KEY="sb_publishable_UkGJcddUxwOXlLyT16pAVQ_i8tdYPs2", $=id=>document.getElementById(id);
-let db,admin=false,sites=[],edit=false,oldLogo=null;
-function msg(t,a=false){let e=$(a?'adminMsg':'notice');e.textContent=t;e.classList.remove('hidden')}
-function valid(v){try{let u=new URL(v);return ['https:','http:'].includes(u.protocol)?u.href:null}catch{return null}}
-async function load(){let {data,error}=await db.from('websites').select('id,name,url,logo_url,category,created_at').order('created_at',{ascending:false});if(error){msg(error.message);return}sites=data||[];draw()}
-function draw(){let q=$('search').value.toLowerCase().trim(),shown=sites.filter(s=>(s.name+' '+(s.category||'')+' '+s.url).toLowerCase().includes(q));$('list').innerHTML='';$('count').textContent=sites.length+' websites available';$('total').textContent=sites.length;
-if(!shown.length)$('list').innerHTML='<div class="panel">No websites found yet.</div>';
-shown.forEach(s=>{let c=document.createElement('div');c.className='site';let l=document.createElement('div');l.className='logo';if(s.logo_url){let im=document.createElement('img');im.src=s.logo_url;im.onerror=()=>l.textContent=s.name[0]||'W';l.append(im)}else l.textContent=(s.name[0]||'W').toUpperCase();let info=document.createElement('div');info.className='info';let b=document.createElement('b');b.textContent=s.name;let sm=document.createElement('small');sm.textContent=s.category||s.url;info.append(b,sm);let op=document.createElement('button');op.textContent='Open ↗';op.onclick=()=>openSite(s);c.append(l,info,op);$('list').append(c)});
-$('rows').innerHTML='';sites.forEach((s,i)=>{let tr=document.createElement('tr');[i+1,s.name,s.category||'General'].forEach(v=>{let td=document.createElement('td');td.textContent=v;tr.append(td)});let st=document.createElement('td');st.innerHTML='<span class="status">Active</span>';tr.append(st);let a=document.createElement('td'),e=document.createElement('button');e.textContent='✎';e.onclick=()=>fill(s);let d=document.createElement('button');d.textContent='⌫';d.className='del';d.style.marginLeft='5px';d.onclick=()=>remove(s);a.append(e,d);tr.append(a);$('rows').append(tr)})}
-function openSite(s){let u=valid(s.url);if(!u){msg('Invalid website URL');return}$('viewerTitle').textContent=s.name;$('frame').src=u;$('viewer').classList.remove('hidden')}
-function reset(){edit=false;oldLogo=null;$('editId').value='';$('name').value='';$('url').value='';$('category').value='';$('logoFile').value='';$('preview').classList.add('hidden');$('formTitle').textContent='＋ Add Website';$('save').textContent='Add Website'}
-function fill(s){edit=true;oldLogo=s.logo_url;$('editId').value=s.id;$('name').value=s.name;$('url').value=s.url;$('category').value=s.category||'';$('logoFile').value='';if(oldLogo){$('preview').src=oldLogo;$('preview').classList.remove('hidden')}else $('preview').classList.add('hidden');$('formTitle').textContent='✎ Edit Website';$('save').textContent='Save Changes';$('formPanel').scrollIntoView({behavior:'smooth'})}
-$('logoFile').onchange=()=>{let f=$('logoFile').files[0];if(!f)return;if(!['image/png','image/jpeg','image/webp'].includes(f.type)||f.size>2097152){$('logoFile').value='';msg('Logo must be PNG/JPG/WEBP under 2 MB');return}$('preview').src=URL.createObjectURL(f);$('preview').classList.remove('hidden')};
-$('save').onclick=async()=>{if(!admin)return;let name=$('name').value.trim(),url=valid($('url').value.trim()),category=$('category').value.trim()||'General',f=$('logoFile').files[0];if(!name||!url){msg('Enter website name and valid URL',true);return}$('save').disabled=true;let logo=oldLogo;if(f){let ext=f.type==='image/png'?'png':f.type==='image/webp'?'webp':'jpg',path=Date.now()+'-'+Math.random().toString(36).slice(2)+'.'+ext;let r=await db.storage.from('website-logos').upload(path,f,{contentType:f.type,cacheControl:'3600'});if(r.error){$('save').disabled=false;msg('Logo upload failed: '+r.error.message,true);return}logo=db.storage.from('website-logos').getPublicUrl(path).data.publicUrl}let p={name,url,category,logo_url:logo};let r=edit?await db.from('websites').update(p).eq('id',Number($('editId').value)):await db.from('websites').insert(p);$('save').disabled=false;if(r.error){msg('Save failed: '+r.error.message,true);return}reset();await load();msg('Website saved',true)};
-async function remove(s){if(!confirm('Delete '+s.name+'?'))return;let {error}=await db.from('websites').delete().eq('id',s.id);if(error){msg(error.message,true);return}await load();msg('Website deleted',true)}
-$('adminOpen').onclick=()=>$('login').classList.remove('hidden');$('closeLogin').onclick=()=>$('login').classList.add('hidden');
-$('loginBtn').onclick=async()=>{let {error}=await db.auth.signInWithPassword({email:$('email').value.trim(),password:$('password').value});if(error){msg('Login failed: '+error.message);return}let {data:{user}}=await db.auth.getUser(),r=await db.from('admin_users').select('user_id').eq('user_id',user.id).maybeSingle();if(r.error||!r.data){await db.auth.signOut();msg('This account is not registered as admin');return}admin=true;$('login').classList.add('hidden');$('userView').classList.add('hidden');$('adminView').classList.remove('hidden');draw()};
-$('logout').onclick=async()=>{await db.auth.signOut();admin=false;$('adminView').classList.add('hidden');$('userView').classList.remove('hidden');reset()};$('userBack').onclick=()=>$('logout').click();$('addJump').onclick=()=>$('formPanel').scrollIntoView({behavior:'smooth'});$('manageJump').onclick=()=>$('managePanel').scrollIntoView({behavior:'smooth'});$('clear').onclick=reset;$('refresh').onclick=load;$('search').oninput=draw;$('searchBtn').onclick=draw;$('home').onclick=()=>{$('frame').src='about:blank';$('viewer').classList.add('hidden')};$('back').onclick=()=>{try{$('frame').contentWindow.history.back()}catch(e){}};
-async function init(){if(!window.supabase){msg('Supabase library unavailable');return}db=window.supabase.createClient(URL_DB,KEY);await load()}init();
-</script></body></html>
+<input class="search" id="search" placeholder="🔍 Search websites..." oninput="draw()">
+<div id="notice"></div>
+<div class="grid" id="websiteList"></div>
+</main>
+
+<main class="container hidden" id="adminView">
+<h2>Admin Dashboard</h2>
+<p class="muted">Manage your websites and digital tools.</p>
+<div class="admin">
+<h3 id="formTitle">Add New Website</h3>
+<input id="siteName" placeholder="Website name">
+<input id="siteUrl" placeholder="Website URL (https://...)">
+<input id="siteCategory" placeholder="Category">
+<textarea id="siteDescription" placeholder="Website description"></textarea>
+<label>Upload Logo</label>
+<input id="siteLogo" type="file" accept="image/*">
+<button onclick="saveSite()">Save Website</button>
+<button onclick="resetForm()" style="background:#53657d">Clear</button>
+<div id="adminMsg"></div>
+</div>
+<h3>All Websites</h3>
+<div class="grid" id="adminList"></div>
+<button onclick="logout()" style="background:#b52d43;margin-top:20px">Logout</button>
+</main>
+
+<div id="login" class="hidden" style="position:fixed;inset:0;background:#000b;z-index:10;display:grid;place-items:center;padding:20px">
+<div class="admin" style="width:100%;max-width:400px">
+<h2>Admin Login</h2>
+<input id="email" type="email" placeholder="Admin email">
+<input id="password" type="password" placeholder="Password">
+<button id="loginBtn" onclick="loginAdmin()">Login</button>
+<button onclick="closeLogin()" style="background:#53657d">Cancel</button>
+<div id="loginMsg"></div>
+</div>
+</div>
+
+<div id="viewer" class="hidden">
+<div class="viewerbar">
+<strong id="viewerTitle">Website</strong>
+<button onclick="closeViewer()">Close ✕</button>
+</div>
+<iframe id="siteFrame" allowfullscreen></iframe>
+</div>
+
+<footer>© 2027 MSK RAZA TOOLS | All Rights Reserved</footer>
+
+<script>
+const SUPABASE_URL="https://ivorfbwgernailhwkead.supabase.co";
+const SUPABASE_KEY="sb_publishable_UkGJcddUxwOXlLyT16pAVQ_i8tdYPs2";
+
+let db=null;
+let websites=[];
+let admin=false;
+let editId=null;
+
+const $=id=>document.getElementById(id);
+function message(id,text){$(id).textContent=text}
+
+async function init(){
+ if(!window.supabase){
+  message("notice","Supabase library load nahi hui. Internet check karein.");
+  return;
+ }
+ db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+ await load();
+}
+
+async function load(){
+ if(!db)return;
+ const {data,error}=await db.from("websites").select("*").order("created_at",{ascending:false});
+ if(error){message("notice","Database error: "+error.message);return}
+ websites=data||[];
+ draw();
+}
+
+function draw(){
+ const q=$("search").value.toLowerCase();
+ const filtered=websites.filter(w=>
+  (w.title||"").toLowerCase().includes(q)||
+  (w.category||"").toLowerCase().includes(q)||
+  (w.description||"").toLowerCase().includes(q)
+ );
+ $("websiteList").innerHTML=filtered.map(w=>`
+ <div class="card">
+ ${w.logo_url?`<img class="logo" src="${escapeHtml(w.logo_url)}">`:""}
+ <h3>${escapeHtml(w.title||"Website")}</h3>
+ <div class="muted">${escapeHtml(w.category||"General")}</div>
+ <p>${escapeHtml(w.description||"Useful website")}</p>
+ <button onclick="openSite('${w.id}')">Open Website ↗</button>
+ </div>`).join("")||"<p>No websites found.</p>";
+
+ if(admin){
+ $("adminList").innerHTML=websites.map(w=>`
+ <div class="card">
+ <h3>${escapeHtml(w.title||"Website")}</h3>
+ <p class="muted">${escapeHtml(w.url||"")}</p>
+ <div class="actions">
+ <button onclick="editSite('${w.id}')">Edit</button>
+ <button style="background:#b52d43" onclick="deleteSite('${w.id}')">Delete</button>
+ </div></div>`).join("");
+ }
+}
+
+function escapeHtml(s){
+ return String(s).replace(/[&<>"']/g,c=>({
+ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+ }[c]));
+}
+
+function openLogin(){
+ $("login").classList.remove("hidden");
+}
+function closeLogin(){
+ $("login").classList.add("hidden");
+}
+async function loginAdmin(){
+ const btn=$("loginBtn");
+ const email=$("email").value.trim();
+ const password=$("password").value;
+ if(!db){message("loginMsg","Database connect nahi hua. Page refresh karein.");return}
+ if(!email||!password){message("loginMsg","Email aur password bharein.");return}
+ btn.disabled=true;
+ btn.textContent="Checking...";
+ try{
+  const result=await db.auth.signInWithPassword({email,password});
+  if(result.error){message("loginMsg","Login failed: "+result.error.message);return}
+  const {data:{user},error:userError}=await db.auth.getUser();
+  if(userError||!user){message("loginMsg","Login session nahi mila.");await db.auth.signOut();return}
+  const {data,error}=await db.from("admin_users").select("user_id").eq("user_id",user.id).maybeSingle();
+  if(error){message("loginMsg","Admin table error: "+error.message);await db.auth.signOut();return}
+  if(!data){message("loginMsg","Ye account admin list mein nahi hai.");await db.auth.signOut();return}
+  admin=true;
+  closeLogin();
+  $("userView").classList.add("hidden");
+  $("adminView").classList.remove("hidden");
+  await load();
+ }catch(e){
+  message("loginMsg","Login error: "+e.message);
+ }finally{
+  btn.disabled=false;
+  btn.textContent="Login";
+ }
+}
+
+function logout(){
+ admin=false;
+ db.auth.signOut();
+ $("adminView").classList.add("hidden");
+ $("userView").classList.remove("hidden");
+ resetForm();
+ draw();
+}
+
+function openSite(id){
+ const w=websites.find(x=>String(x.id)===String(id));
+ if(!w)return;
+ $("viewerTitle").textContent=w.title;
+ $("siteFrame").src=w.url;
+ $("viewer").classList.remove("hidden");
+}
+function closeViewer(){
+ $("siteFrame").src="about:blank";
+ $("viewer").classList.add("hidden");
+}
+
+function resetForm(){
+ editId=null;
+ $("siteName").value="";
+ $("siteUrl").value="";
+ $("siteCategory").value="";
+ $("siteDescription").value="";
+ $("siteLogo").value="";
+ $("formTitle").textContent="Add New Website";
+}
+
+function editSite(id){
+ const w=websites.find(x=>String(x.id)===String(id));
+ if(!w)return;
+ editId=id;
+ $("siteName").value=w.title||"";
+ $("siteUrl").value=w.url||"";
+ $("siteCategory").value=w.category||"";
+ $("siteDescription").value=w.description||"";
+ $("formTitle").textContent="Edit Website";
+ window.scrollTo({top:0,behavior:"smooth"});
+}
+
+async function saveSite(){
+ if(!admin)return;
+ const title=$("siteName").value.trim();
+ let url=$("siteUrl").value.trim();
+ const category=$("siteCategory").value.trim()||"General";
+ const description=$("siteDescription").value.trim();
+ const file=$("siteLogo").files[0];
+ if(!title||!url){message("adminMsg","Website name aur URL zaroori hain.");return}
+ if(!/^https?:\/\//i.test(url))url="https://"+url;
+ try{
+  let logo_url=null;
+  if(file){
+   const ext=(file.name.split(".").pop()||"png").replace(/[^a-z0-9]/gi,"");
+   const path=Date.now()+"-"+Math.random().toString(36).slice(2)+"."+ext;
+   const {error:uploadError}=await db.storage.from("website-logos").upload(path,file,{upsert:true});
+   if(uploadError)throw uploadError;
+   const {data}=db.storage.from("website-logos").getPublicUrl(path);
+   logo_url=data.publicUrl;
+  }
+  const record={title,url,category,description};
+  if(logo_url)record.logo_url=logo_url;
+  let result;
+  if(editId){
+   result=await db.from("websites").update(record).eq("id",editId);
+  }else{
+   result=await db.from("websites").insert(record);
+  }
+  if(result.error)throw result.error;
+  message("adminMsg","Website saved successfully!");
+  resetForm();
+  await load();
+ }catch(e){
+  message("adminMsg","Error: "+e.message);
+ }
+}
+
+async function deleteSite(id){
+ if(!admin||!confirm("Kya aap is website ko delete karna chahte hain?"))return;
+ const {error}=await db.from("websites").delete().eq("id",id);
+ if(error){message("adminMsg","Delete error: "+error.message);return}
+ await load();
+}
+
+init();
+</script>
+</body>
+</html>
